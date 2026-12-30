@@ -18,18 +18,31 @@ int main()
         GPIO_Init();
         USART2_Init();
 
-        uint8_t message[] = "STM32 Radio - UART Initialized!\n";
+        uint8_t message[] = "UART RX Test ready. Type a character: \n";
+        HAL_UART_Transmit(&huart2, message, sizeof(message) - 1, 100);
+                
+        uint8_t rx_byte;
 
+        uint32_t last_led_toggle = HAL_GetTick();
         // Main application loop
         while (1)
         {
-                if (HAL_UART_Transmit(&huart2, message, sizeof(message) - 1, 100) != HAL_OK) {
+                HAL_StatusTypeDef status;
+
+                status = HAL_UART_Receive(&huart2, &rx_byte, 1, 10);
+
+                if (status == HAL_OK) {
+                        if (HAL_UART_Transmit(&huart2, &rx_byte, 1, 100) != HAL_OK) {
+                                Error_Handler();
+                        }
+                } else if (status != HAL_TIMEOUT) {
                         Error_Handler();
                 }
-
-                HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_3);
-
-                HAL_Delay(1000);
+                
+                if ((HAL_GetTick() - last_led_toggle) >= 500) {
+                        HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_3);
+                        last_led_toggle = HAL_GetTick();
+                }
         }
 }
 
